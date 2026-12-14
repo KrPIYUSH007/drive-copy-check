@@ -147,18 +147,19 @@ def gui():
         dialog = tk.Toplevel(window)
         dialog.title("Paste Google Drive execution log")
         dialog.geometry("660x400")
+        dialog.minsize(510, 280)
         dialog.transient(window)
         dialog.grab_set()
         content = ttk.Frame(dialog, padding=14)
         content.pack(fill="both", expand=True)
         ttk.Label(content, text="Paste the full execution log, including the Total files line.").pack(anchor="w")
-        editor = tk.Text(content, wrap="none", padx=8, pady=8)
-        editor.pack(fill="both", expand=True, pady=8)
+        buttons = ttk.Frame(content)
+        buttons.pack(side="bottom", fill="x")
+        editor = tk.Text(content, wrap="none", padx=8, pady=8, height=8, width=44)
+        editor.pack(side="top", fill="both", expand=True, pady=8)
         if pasted_log:
             editor.insert("1.0", pasted_log)
         editor.focus_set()
-        buttons = ttk.Frame(content)
-        buttons.pack(fill="x")
         ttk.Button(buttons, text="Cancel", command=dialog.destroy).pack(side="right")
 
         def use_log():
@@ -174,9 +175,10 @@ def gui():
             status.set("Pasted Drive log is ready. Choose the local folder or file and click Verify.")
             dialog.destroy()
 
-        error_label = ttk.Label(buttons, foreground="#9b1c1c", wraplength=420)
-        error_label.pack(side="left", fill="x", expand=True)
         ttk.Button(buttons, text="Use pasted log", command=use_log).pack(side="right", padx=8)
+        error_label = ttk.Label(buttons, foreground="#9b1c1c", wraplength=270)
+        error_label.pack(side="left", fill="x", expand=True)
+        dialog.bind("<Control-Return>", lambda event: use_log())
         dialog.bind("<Escape>", lambda event: dialog.destroy())
     def select_file(variable):
         selection = filedialog.askopenfilename()

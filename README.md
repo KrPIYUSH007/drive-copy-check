@@ -16,7 +16,7 @@ Download `DriveCopyCheck.exe` from the repository’s releases and open it. The 
 ### Paste the log directly
 
 1. In the **Execution log** panel at the bottom of Apps Script, select the full log from **Execution started** through **Execution completed**, then press **Ctrl+C**. Include the **Total files** line. If you closed the panel, open **Executions** in the sidebar and select the completed run to view its log.
-2. In Drive Copy Check, click **Paste log…**, press **Ctrl+V**, then select **Use pasted log**. The app validates the log before accepting it.
+2. In Drive Copy Check, click **Paste log…**, press **Ctrl+V**, then select **Use pasted log** at the bottom of the dialog. You can also press **Ctrl+Enter**. The app validates the log before accepting it.
 
 ### Or save the log as a UTF-8 text file
 
