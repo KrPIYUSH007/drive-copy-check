@@ -10,9 +10,13 @@ from pathlib import Path
 
 
 def read_manifest(path):
+    return parse_manifest(path.read_text(encoding="utf-8-sig"))
+
+
+def parse_manifest(log):
     records = {}
     declared = None
-    for line in path.read_text(encoding="utf-8-sig").splitlines():
+    for line in log.splitlines():
         if "Total files:" in line:
             match = re.search(r"Total files:\s*(\d+)\s*$", line)
             if match:
@@ -118,6 +122,7 @@ def gui():
     ttk.Label(main, text="Verify a local folder against a Google Drive metadata export.").pack(anchor="w", pady=(4, 16))
     folder = tk.StringVar()
     manifest = tk.StringVar()
+    pasted_log = ""
     for title, variable, chooser in (
         ("Local file or folder", folder, filedialog.askdirectory),
         ("Drive execution log", manifest, filedialog.askopenfilename),
@@ -135,6 +140,44 @@ def gui():
         ttk.Button(row, text="Folder…" if variable is folder else "Browse…", command=browse).pack(side="left", padx=(8, 0))
         if variable is folder:
             ttk.Button(row, text="File…", command=lambda: select_file(folder)).pack(side="left", padx=(5, 0))
+        else:
+            ttk.Button(row, text="Paste log…", command=lambda: show_paste()).pack(side="left", padx=(5, 0))
+
+    def show_paste():
+        dialog = tk.Toplevel(window)
+        dialog.title("Paste Google Drive execution log")
+        dialog.geometry("660x400")
+        dialog.transient(window)
+        dialog.grab_set()
+        content = ttk.Frame(dialog, padding=14)
+        content.pack(fill="both", expand=True)
+        ttk.Label(content, text="Paste the full execution log, including the Total files line.").pack(anchor="w")
+        editor = tk.Text(content, wrap="none", padx=8, pady=8)
+        editor.pack(fill="both", expand=True, pady=8)
+        if pasted_log:
+            editor.insert("1.0", pasted_log)
+        editor.focus_set()
+        buttons = ttk.Frame(content)
+        buttons.pack(fill="x")
+        ttk.Button(buttons, text="Cancel", command=dialog.destroy).pack(side="right")
+
+        def use_log():
+            nonlocal pasted_log
+            log = editor.get("1.0", "end-1c").strip()
+            try:
+                parse_manifest(log)
+            except (ValueError, TypeError, KeyError) as error:
+                error_label.configure(text=str(error))
+                return
+            pasted_log = log
+            manifest.set("")
+            status.set("Pasted Drive log is ready. Choose the local folder or file and click Verify.")
+            dialog.destroy()
+
+        error_label = ttk.Label(buttons, foreground="#9b1c1c", wraplength=420)
+        error_label.pack(side="left", fill="x", expand=True)
+        ttk.Button(buttons, text="Use pasted log", command=use_log).pack(side="right", padx=8)
+        dialog.bind("<Escape>", lambda event: dialog.destroy())
     def select_file(variable):
         selection = filedialog.askopenfilename()
         if selection:
@@ -144,10 +187,12 @@ def gui():
     events = queue.Queue()
 
     def start():
-        if not folder.get().strip() or not manifest.get().strip():
-            status.set("Select a local folder and a Drive execution log.")
+        manifest_name = manifest.get().strip()
+        if not folder.get().strip() or not (manifest_name or pasted_log):
+            status.set("Select a local file or folder and open or paste a Drive execution log.")
             return
-        local_path, manifest_path = Path(folder.get().strip()), Path(manifest.get().strip())
+        local_path = Path(folder.get().strip())
+        log_text = pasted_log
         verify.configure(state="disabled")
         status.set("Reading the file lists…")
         output.delete("1.0", "end")
@@ -155,7 +200,7 @@ def gui():
         def work():
             try:
                 _, result = compare(
-                    local_path, read_manifest(manifest_path),
+                    local_path, read_manifest(Path(manifest_name)) if manifest_name else parse_manifest(log_text),
                     lambda done, total: events.put(("progress", f"Checking {done:,} of {total:,} files")),
                 )
                 events.put(("finished", result))
